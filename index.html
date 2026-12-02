@@ -1219,6 +1219,7 @@ function renderHome(anim) {
       (trainers.length ? '<p class="train-line">Hôm nay có buổi tập: ' + trainers.map(mb => esc(mb.name) + ' (' + sportName(mb) + ' ' + fmtH(hOf(mb.sport.tm)) + ')').join(', ') + '</p>' : '') +
     '</header>' +
     (!S.membersEdited ? '<div class="banner"><p>App đang dùng ' + S.members.length + ' người lớn mẫu. Nhập đúng thành viên trong nhà để chia phần ăn chuẩn hơn.</p><button type="button" class="btn primary" data-tab="nha-minh">Nhập thành viên</button></div>' : '') +
+    breakfastCard() +
     '<div class="chips">' +
       '<button type="button" class="chip" data-act="quick" aria-pressed="' + S.quick + '">Nấu nhanh, dưới 30 phút</button>' +
       '<button type="button" class="chip" data-act="tn" aria-pressed="' + S.tn + '">Có món Tây Nguyên</button>' +
@@ -1308,6 +1309,44 @@ function fillCombos(mb, remK, remP) {
   for (const c of combos) { if (out.length >= 2) break; if (out.some(o => o.some(f => c.includes(f)))) continue; out.push(c); }
   return out.map(c => ({ c, k: tot(c)[0], p: tot(c)[1] }));
 }
+// Bữa sáng: khoảng 25% năng lượng và đạm cả ngày. Gợi ý 1 món sáng quen + tuỳ chọn 1 món kèm cho đủ đạm.
+// Trẻ dưới 10 tuổi ăn phần nhỏ; con thừa cân chỉ gợi ý món sáng nhẹ.
+function breakfastCombos(mb, tk, tp) {
+  const a = ageOf(mb), kb = a < 18 ? kidBmi(mb) : null, ow = !!kb && (kb.st === 'thua' || kb.st === 'beo');
+  const f = a < 6 ? 0.5 : a < 10 ? 0.7 : 1, tag = a < 6 ? ' (nửa phần)' : a < 10 ? ' (phần trẻ em)' : '';
+  const mains = FOODS.filter(x => x[4] === 'sang' && (!ow || ['pho', 'chao-ga', 'banh-cuon', 'bm-trung', 'hu-tieu'].includes(x[0])))
+    .map(x => [x[1] + tag, Math.round(x[2] * f), Math.round(x[3] * f)]);
+  const sides = [null].concat(['sua-tuoi', 'sua-chua', 'chuoi', 'trung', 'dau-nanh'].map(id => { const x = FOODS.find(y => y[0] === id); return [x[1], x[2], x[3]]; }));
+  const list = [];
+  mains.forEach(m => sides.forEach(s => {
+    const c = s ? [m, s] : [m], k = c.reduce((t, x) => t + x[1], 0), p = c.reduce((t, x) => t + x[2], 0);
+    list.push({ c, k, p, sc: Math.abs(k - tk) / tk + (tp > 8 ? Math.max(0, tp - p) / tp * 0.6 : 0) + (s ? 0.02 : 0) });
+  }));
+  list.sort((x, y) => x.sc - y.sc);
+  const out = [];
+  for (const x of list) { if (out.length >= 2) break; if (out.some(o => o.c[0][0] === x.c[0][0])) continue; out.push(x); }
+  return out;
+}
+const bfTarget = (mb, dt) => ({ k: r50(dayTarget(mb, dt) * 0.25), p: Math.round(targets(mb).p * 0.25) });
+function bfSlot(mb, L, d) {
+  if (L.some(e => e.kind === 'sang')) return '';
+  const t = bfTarget(mb, dateOf(d));
+  return '<li><div class="le plan"><span class="lk">Sáng</span><span class="ln">Chưa ghi bữa sáng<small>Nên ăn khoảng ' + num(t.k) + ' kcal, ' + t.p + 'g đạm. Bấm một gợi ý nếu đã ăn món đó.</small></span></div>' +
+    '<div class="lbtns">' + breakfastCombos(mb, t.k, t.p).map(x => '<button type="button" data-act="bf-add" data-mid="' + mb.id + '" data-items="' + encodeURIComponent(JSON.stringify(x.c)) + '">' +
+      x.c.map(y => esc(y[0])).join(' + ') + ' · ' + x.k + ' kcal</button>').join('') +
+    '<button type="button" data-act="bf-other" data-mid="' + mb.id + '">Món khác</button></div></li>';
+}
+function breakfastCard() {
+  const now = new Date(), t = today();
+  if (now.getHours() >= 11) return '';
+  const ms = S.members.filter(m => m.track && !peekLog(t, m.id).some(e => e.kind === 'sang'));
+  if (!ms.length) return '';
+  return '<section class="phan" aria-label="Bữa sáng"><div class="phan-head"><h2>Bữa sáng</h2><span>chưa ghi</span></div><ul class="pms">' +
+    ms.map(m => { const bt = bfTarget(m, now), b = breakfastCombos(m, bt.k, bt.p)[0];
+      return '<li class="pm"><div class="pm-top"><b>' + esc(m.name) + '</b><span class="pm-k">khoảng ' + num(bt.k) + ' kcal · ' + bt.p + 'g đạm</span></div>' +
+        (b ? '<div class="pm-por">Gợi ý: ' + b.c.map(y => esc(y[0])).join(' + ') + '</div>' : '') + '</li>'; }).join('') +
+    '</ul><div class="actions" style="margin-top:10px"><button type="button" class="btn" data-tab="nhat-ky">Ghi bữa sáng ở Nhật ký</button></div></section>';
+}
 function ideasHTML(mb, remK, remP, dinner) {
   return '<div class="ideas"><p class="ideas-h">Tính cả các bữa chính sắp ăn, vẫn còn thiếu khoảng ' + num(r50(remK)) + ' kcal' + (remP > 3 ? ' và ' + Math.round(remP) + 'g đạm' : '') + '. Gợi ý ăn thêm:</p>' +
     fillCombos(mb, remK, remP).map(x => '<button type="button" class="idea" data-act="idea" data-mid="' + mb.id + '" data-ids="' + x.c.map(f => f[0]).join(',') + '">' +
@@ -1361,7 +1400,7 @@ function logCard(mb, d) {
     '<div class="meter"><div class="meter-top"><span>Năng lượng</span><span>' + num(s.k) + ' / ' + num(tgt) + ' kcal</span></div>' + bar(s.k, isT ? s.pk : 0, tgt, 'Đã ăn ' + num(s.k) + ' trên ' + num(tgt) + ' kcal') + '</div>' +
     '<div class="meter"><div class="meter-top"><span>Đạm</span><span>' + s.p + ' / ' + T.p + 'g</span></div>' + bar(s.p, isT ? s.pp : 0, T.p, 'Đã ăn ' + s.p + ' trên ' + T.p + ' gam đạm') + '</div>' +
     '<p class="verdict">' + v + '</p>' + ideas + (kn ? '<p class="pm-tip">' + kn + '</p>' : '') +
-    (L.length ? '<ul class="ents">' + L.map(row).join('') + '</ul>' : '') +
+    '<ul class="ents">' + bfSlot(mb, L, d) + L.map(row).join('') + '</ul>' +
     '<div class="actions" style="margin-top:12px"><button type="button" class="btn" data-act="addfood" data-mid="' + mb.id + '">Thêm bữa sáng, ăn phụ</button></div>' +
     '<div class="week" aria-label="7 ngày gần nhất">' + cells.join('') + '</div>' +
     '<p class="week-sum">7 ngày qua: đạt ' + ok + ' trên ' + cnt + ' ngày có ghi. Chấm xanh là đạt, chấm vàng là chưa đạt.</p>' +
@@ -1712,6 +1751,14 @@ document.addEventListener('click', e => {
     case 'unate': { const en = findEntry(t); if (en) { en.st = 'plan'; en.f = 1; save(); renderLog(); } break; }
     case 'rment': { const L = dayLog(logDate, t.dataset.mid), i = L.findIndex(e => e.id === t.dataset.eid); if (i >= 0) { L.splice(i, 1); save(); renderLog(); } break; }
     case 'addfood': openFood(t.dataset.mid); break;
+    case 'bf-add': {
+      let items = []; try { items = JSON.parse(decodeURIComponent(t.dataset.items)); } catch (err) {}
+      const L = dayLog(logDate, t.dataset.mid);
+      items.forEach(x => L.push({ id: uid(), kind: 'sang', label: x[0], k: x[1], p: x[2], st: 'an', f: 1, src: 'food' }));
+      save(); renderLog(); toast('Đã ghi bữa sáng cho ' + mem(t.dataset.mid).name + '.');
+      break;
+    }
+    case 'bf-other': openFood(t.dataset.mid); fkind = 'sang'; renderFoodSheet(); break;
     case 'fkind': fkind = t.dataset.v; renderFoodSheet(); break;
     case 'food': { const f = FOODS.find(x => x[0] === t.dataset.fid); if (f) addFood(f[1], f[2], f[3]); break; }
     case 'idea': {
