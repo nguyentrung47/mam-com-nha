@@ -351,6 +351,15 @@ details.snack p { margin: 8px 0 0; font-size: 13px; }
 .idea { border: 1px dashed var(--accent); background: var(--bg); color: var(--ink); border-radius: 12px; padding: 10px 12px; text-align: left; font-size: 14px; font-weight: 600; cursor: pointer; }
 .idea small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .growth { margin: 0 0 10px; font-size: 14px; }
+.pgroup { border-top: 1px solid var(--line); padding: 10px 0; }
+.pgroup summary { font-weight: 600; cursor: pointer; }
+.plist { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.plist li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.plist label { flex: 1; min-width: 0; font-size: 14px; }
+.plist label small { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pin { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+.pin input { width: 92px; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: 15px var(--body); text-align: right; font-variant-numeric: tabular-nums; }
+.pin span { min-width: 46px; font-size: 12px; color: var(--muted); }
 .growth.binh b { color: var(--accent); }
 .growth.gay b, .growth.thua b { color: var(--warn); }
 .growth.beo b { color: var(--chili); }
@@ -553,7 +562,7 @@ const D = [
         'Phi tỏi, xào đậu lửa lớn 2–3 phút, nêm vừa ăn.'],
     m: 'Chọn đậu que thon, bẻ nghe giòn là đậu non.' },
   { id: 'ca-tim-mo-hanh', n: 'Cà tím mỡ hành', r: 'rau', t: 20, g: 20, c: ['#5B2A6E', '#8EC36B'],
-    nl: ['Cà tím|3 quả|rau', 'Hành lá|1 bó nhỏ|rau'], gv: 'Tỏi, ớt, nước mắm, đường, dầu ăn',
+    nl: ['Cà tím|3 quả|rau', 'Hành lá|2 nhúm|rau'], gv: 'Tỏi, ớt, nước mắm, đường, dầu ăn',
     b: ['Cà tím cắt khúc, chẻ dọc, ngâm nước muối 10 phút cho khỏi thâm.',
         'Hấp hoặc chiên sơ cà tới khi mềm, xếp ra đĩa.',
         'Phi hành lá thái nhỏ với dầu thành mỡ hành, rưới lên cà.',
@@ -962,6 +971,51 @@ const CHEN = { k: 200, p: 4 };       // 1 chén cơm trắng
 const EGG2 = { k: 140, p: 12 };      // 2 quả trứng luộc
 const byId = Object.fromEntries(D.map(d => [d.id, d]));
 
+/* Bảng giá nguyên liệu mặc định: [đơn vị, giá đồng]. Ước tính giá bán lẻ ở chợ đầu tháng 12/2026,
+   dựa trên tin giá thị trường (thịt heo ba chỉ ~155.000đ/kg ngày 2/12/2026, trứng gà 24–26.000đ/chục,
+   gà ta ~124.000đ/kg, cá basa cắt khúc 30.000đ/500g, cá lóc chợ ~93.000đ/kg, rau đầu mối 9–15.000đ/kg).
+   Người dùng sửa được trong "Giá chợ nhà mình"; giá món = tổng giá nguyên liệu theo công thức. */
+const PRICES = {
+  'Thịt ba chỉ': ['kg', 155000], 'Thịt ba chỉ hoặc thịt đùi': ['kg', 145000], 'Thịt nạc dăm': ['kg', 140000], 'Thịt heo xay': ['kg', 130000],
+  'Sườn non chặt miếng': ['kg', 175000], 'Xương ống heo': ['kg', 70000], 'Xương sườn heo': ['kg', 95000],
+  'Thịt bò thăn': ['kg', 290000], 'Thịt bò': ['kg', 260000],
+  'Gà ta chặt miếng': ['kg', 130000], 'Gà ta nửa con': ['kg', 125000], 'Cánh gà': ['kg', 95000], 'Đùi gà góc tư': ['cái', 18000],
+  'Trứng gà': ['quả', 2800], 'Trứng vịt': ['quả', 3500],
+  'Cá basa cắt khúc': ['kg', 60000], 'Cá basa hoặc cá lóc cắt khúc': ['kg', 75000], 'Cá lóc cắt khúc': ['kg', 95000], 'Cá rô phi': ['kg', 55000],
+  'Cá nục': ['kg', 70000], 'Cá ngừ cắt khoanh': ['kg', 95000], 'Cá diêu hồng, con khoảng 900g': ['con', 65000], 'Chả cá chiên sẵn': ['kg', 160000],
+  'Tôm thẻ': ['kg', 220000], 'Mực ống': ['kg', 200000], 'Ngao (nghêu)': ['kg', 40000], 'Cua đồng xay sẵn': ['kg', 120000],
+  'Bí đao': ['kg', 15000], 'Bí đỏ': ['kg', 18000], 'Bông cải xanh': ['cái', 16000], 'Bầu': ['quả', 18000], 'Bắp cải': ['bắp', 22000],
+  'Cải thảo': ['bắp', 25000], 'Cải bẹ xanh': ['kg', 15000], 'Cải ngọt': ['kg', 15000], 'Củ cải trắng': ['củ', 8000],
+  'Cà chua': ['quả', 3000], 'Cà rốt': ['củ', 3000], 'Cà tím': ['quả', 4000], 'Cà đắng': ['kg', 30000], 'Chanh': ['quả', 1500],
+  'Dưa leo': ['quả', 4000], 'Giá đỗ': ['kg', 15000], 'Gừng': ['củ', 3000], 'Hành tây': ['củ', 5000], 'Hẹ': ['bó', 5000],
+  'Hành lá': ['nhúm', 3000], 'Hành lá, ngò': ['nhúm', 3000], 'Hành lá, thì là': ['nhúm', 4000], 'Ngò gai': ['nhúm', 3000],
+  'Rau om': ['nhúm', 3000], 'Rau om, ngò gai': ['nhúm', 4000], 'Rau răm': ['nhúm', 3000], 'Thì là': ['bó', 5000], 'Sả': ['cây', 1000],
+  'Khoai lang': ['củ', 5000], 'Khoai mỡ': ['kg', 30000], 'Khoai tây': ['củ', 4000], 'Khổ qua': ['quả', 5000], 'Mướp': ['quả', 7000],
+  'Su su': ['quả', 4000], 'Thơm (dứa)': ['quả', 15000], 'Nước dừa tươi': ['trái', 15000], 'Đu đủ xanh': ['quả', 12000],
+  'Đậu bắp': ['kg', 25000], 'Đậu que': ['kg', 25000], 'Măng tươi luộc sẵn': ['kg', 30000], 'Nấm bào ngư': ['kg', 50000], 'Nấm rơm': ['kg', 100000],
+  'Rau muống': ['bó', 7000], 'Rau ngót': ['bó', 7000], 'Mồng tơi': ['bó', 7000], 'Rau dền': ['bó', 7000], 'Rau lang': ['bó', 6000],
+  'Rau đay': ['bó', 7000], 'Đọt bí': ['bó', 8000], 'Đọt su su': ['bó', 10000], 'Lá bép': ['bó', 15000], 'Lá é': ['bó', 5000],
+  'Đậu hũ': ['miếng', 4000], 'Tôm khô': ['kg', 900000], 'Nấm mèo': ['nhúm', 4000], 'Miến': ['nắm', 5000], 'Me chua': ['gói', 6000],
+  'Bột chiên giòn': ['gói', 10000], 'Bột cà ri': ['gói', 8000], 'Nước cốt dừa': ['hộp', 15000], 'Mật ong': ['muỗng', 3000],
+  'Rong biển khô': ['gói', 15000], 'Đậu phộng rang': ['nắm', 5000]
+};
+const PKEYS = Object.keys(PRICES);
+const unitKey = u => String(u || '').trim().split(/\s+/)[0];
+function priceOf(name) {
+  const d = PRICES[name]; if (!d) return null;
+  const o = S && S.prices ? +S.prices[name] : 0;
+  return { u: d[0], p: o > 0 ? o : d[1], def: d[1] };
+}
+// Giá (đồng) của một nguyên liệu theo lượng ghi trong công thức, nhân hệ số f nếu có
+function itemCost(name, qty, f) {
+  const pr = priceOf(name), q = parseQ(qty); if (!pr || !q) return 0;
+  const n = q.num * (f == null ? 1 : f);
+  if (pr.u === 'kg') return q.unit === 'g' ? n / 1000 * pr.p : 0;
+  return unitKey(q.unit) === pr.u ? n * pr.p : 0;
+}
+// d.g = giá món cho 4 người, đơn vị nghìn đồng (các chỗ khác trong app dùng con số này)
+function repriceAll() { D.forEach(d => { d.g = d.nl.reduce((a, x) => a + itemCost(x.n, x.q), 0) / 1000; }); }
+
 // Món để được tới bữa tối (kho, rim, luộc, canh) và món đắng trẻ nhỏ hay chê
 const KEEP = new Set(['thit-kho-trung', 'ga-kho-gung', 'ca-basa-kho-tieu', 'suon-ram', 'trung-duc-thit', 'dau-hu-sot-ca', 'thit-luoc', 'tom-rim', 'ca-nuc-kho-ca', 'thit-rang-chay-canh', 'ga-luoc-la-e',
   'canh-chua-ca', 'canh-bi-do', 'canh-la-bep', 'canh-bau', 'canh-rau-ngot', 'canh-kho-qua', 'canh-dau-hu-he', 'canh-bi-dao-tom', 'canh-suon-cu-cai', 'canh-ga-mang',
@@ -1098,7 +1152,7 @@ function mkMember(name, age, sex) {
 }
 function defaults() {
   return { v: 3, members: [mkMember('Người lớn 1', 35, 'nam'), mkMember('Người lớn 2', 33, 'nu')], membersEdited: false,
-    budget: 150, quick: false, tn: false, cookMode: 'rieng', hidden: {}, liked: {}, mams: {}, history: [], list: [], log: {} };
+    budget: 150, quick: false, tn: false, cookMode: 'rieng', prices: {}, hidden: {}, liked: {}, mams: {}, history: [], list: [], log: {} };
 }
 // Bản cũ chỉ có "số người" và một người tập: chuyển sang danh sách thành viên
 function migrate(s) {
@@ -1125,6 +1179,7 @@ function load() {
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} updateBadge(); }
 let S = load();
+repriceAll();
 let meal = new Date().getHours() < 14 ? 'trua' : 'toi';
 let view = 'hom-nay', logDate = today();
 const seen = new Set();
@@ -1697,7 +1752,8 @@ function listText() {
 }
 function renderList() {
   const rows = aggregate(), left = rows.filter(r => !r.done).length;
-  let h = '<header><p class="eyebrow">' + (rows.length ? (left ? 'Còn ' + left + ' thứ cần mua' : 'Đã mua đủ') : 'Danh sách trống') + '</p><h1>Đi chợ</h1></header>';
+  const total = S.list.filter(i => !i.done).reduce((a, i) => a + itemCost(i.name, i.qty), 0);
+  let h = '<header><p class="eyebrow">' + (rows.length ? (left ? 'Còn ' + left + ' thứ cần mua' + (total ? ' · khoảng ' + vnd(total / 1000) : '') : 'Đã mua đủ') : 'Danh sách trống') + '</p><h1>Đi chợ</h1></header>';
   if (!rows.length) {
     h += '<div class="empty"><svg viewBox="0 0 24 24" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-1.6 10.2a1.5 1.5 0 0 1-1.5 1.3H7.1a1.5 1.5 0 0 1-1.5-1.3L4 9Z"/><path d="M8.5 9 11 3.5M15.5 9 13 3.5"/></svg>' +
       '<p>Chưa có gì cần mua. Chốt một mâm ở màn hình Hôm nay, nguyên liệu sẽ hiện ở đây, xếp theo từng khu trong chợ.</p>' +
@@ -1728,6 +1784,24 @@ function renderList() {
 }
 
 /* ================== MÀN HÌNH: NHÀ MÌNH ================== */
+// Giá chợ nhà mình: liệt kê nguyên liệu theo khu trong chợ, ô trống là dùng giá mặc định
+function priceCard() {
+  const ov = S.prices || {}, nOv = Object.keys(ov).filter(k => PRICES[k] && ov[k] > 0).length, byKhu = {};
+  D.forEach(d => d.nl.forEach(x => { if (PRICES[x.n]) (byKhu[x.k] = byKhu[x.k] || new Set()).add(x.n); }));
+  let h = '<section class="card" id="price-card"><h2>Giá chợ nhà mình</h2>' +
+    '<p class="hint" style="margin-top:0">Giá mặc định là ước tính giá bán lẻ ở chợ đầu tháng 12/2026, dựa trên tin giá thịt heo, gà, trứng, cá và rau trên báo. Chợ mỗi nơi một giá: sửa lại theo chợ bạn hay mua, giá mọi món và tổng tiền đi chợ sẽ tự tính lại. Để trống là dùng giá mặc định.</p>';
+  KORDER.forEach(k => {
+    const names = [...(byKhu[k] || [])].sort((a, b) => a.localeCompare(b, 'vi')); if (!names.length) return;
+    const edited = names.filter(n => ov[n] > 0).length;
+    h += '<details class="pgroup"><summary>' + KHU[k] + ' <span class="muted-s">' + names.length + ' thứ' + (edited ? ', đã sửa ' + edited : '') + '</span></summary><ul class="plist">' +
+      names.map(n => {
+        const i = PKEYS.indexOf(n), pr = PRICES[n];
+        return '<li><label for="pr-' + i + '">' + esc(n) + '<small>Mặc định ' + num(pr[1]) + 'đ/' + pr[0] + '</small></label>' +
+          '<span class="pin"><input id="pr-' + i + '" data-pname="' + esc(n) + '" type="number" inputmode="numeric" min="0" step="500" placeholder="' + pr[1] + '" value="' + (ov[n] > 0 ? ov[n] : '') + '"><span>đ/' + pr[0] + '</span></span></li>';
+      }).join('') + '</ul></details>';
+  });
+  return h + (nOv ? '<div class="actions" style="margin-top:12px"><button type="button" class="btn ghost" data-act="price-reset">Đặt lại ' + nOv + ' giá đã sửa về mặc định</button></div>' : '') + '</section>';
+}
 function renderNha() {
   let h = '<header><p class="eyebrow">Cài đặt cho gia đình</p><h1>Nhà mình</h1></header>';
   h += '<section class="card"><h2>Thành viên (' + S.members.length + ')</h2><div class="mems">' +
@@ -1741,6 +1815,7 @@ function renderNha() {
     (custom ? '<button type="button" class="chip" aria-pressed="true">Dưới ' + vnd(S.budget) + '</button>' : '') +
     '</div><form id="bf" class="addf" novalidate><label for="b-in" hidden>Tự nhập ngân sách mỗi bữa, đồng</label><input id="b-in" type="number" inputmode="numeric" min="30000" step="5000" placeholder="Tự nhập, ví dụ 170000"><button class="btn" type="submit">Lưu</button></form>' +
     '<p class="hint">Cho một bữa của cả nhà, chưa gồm gạo và gia vị có sẵn. Chọn "Cả ngày" thì app tự tính gấp đôi.</p></section>';
+  h += priceCard();
   h += '<section class="card"><h2>Các món trong app</h2><p class="hint" style="margin-top:0">' + D.length + ' món đơn giản, nguyên liệu có ở chợ và siêu thị Buôn Ma Thuột. Bấm "Thích" để app gợi ý món đó thường hơn, "Không nấu" để ẩn hẳn.</p>';
   R.forEach(r => {
     h += '<p class="mgroup">' + ROLE[r] + '</p><ul class="mlist">' + D.filter(d => d.r === r).map(d =>
@@ -1758,7 +1833,7 @@ function renderNha() {
     '<form id="rf" class="athf" novalidate style="margin-top:14px"><div class="field"><label for="bk-in">Khôi phục: dán bản sao lưu vào đây</label>' +
     '<textarea id="bk-in" class="copybox" style="min-height:90px;margin-top:0" placeholder="MAMCOMNHA1:..."></textarea></div>' +
     '<button class="btn" type="submit">Khôi phục dữ liệu</button></form></section>';
-  h += '<div class="foot"><p class="hint">Giá là ước tính theo chợ Buôn Ma Thuột cuối năm 2026. Kcal và đạm là ước tính theo bảng thành phần thực phẩm Việt Nam, sai lệch khoảng 15%. Mọi dữ liệu chỉ lưu trên máy này.</p>' +
+  h += '<div class="foot"><p class="hint">Giá món tính từ bảng "Giá chợ nhà mình" ở trên. Kcal và đạm là ước tính theo bảng thành phần thực phẩm Việt Nam, sai lệch khoảng 15%. Mọi dữ liệu chỉ lưu trên máy này.</p>' +
        '<div class="actions"><button type="button" class="btn ghost" data-act="reset">Xoá toàn bộ dữ liệu của app</button></div></div>';
   $('#v-nha-minh').innerHTML = h;
 }
@@ -1982,6 +2057,9 @@ document.addEventListener('click', e => {
       try { navigator.clipboard.writeText(txt).then(() => toast('Đã chép. Mở Zalo và dán vào tin nhắn.'), fallback); } catch (err) { fallback(); }
       break;
     }
+    case 'price-reset':
+      if (arm(t, 'price-reset', 'Bấm lần nữa để đặt lại')) { S.prices = {}; repriceAll(); save(); renderNha(); toast('Đã dùng lại toàn bộ giá mặc định.'); }
+      break;
     case 'backup': {
       const txt = 'MAMCOMNHA1:' + JSON.stringify(S), box = $('#bk-out');
       const fallback = () => { box.value = txt; box.hidden = false; box.focus(); box.select(); toast('Chép đoạn chữ bên dưới rồi gửi cho chính mình qua Zalo.'); };
@@ -2030,11 +2108,25 @@ document.addEventListener('click', e => {
       break;
     }
     case 'reset':
-      if (arm(t, 'reset', 'Bấm lần nữa để xoá, không lấy lại được')) { S = defaults(); seen.clear(); save(); renderNha(); toast('Đã xoá dữ liệu. App trở về như mới cài.'); }
+      if (arm(t, 'reset', 'Bấm lần nữa để xoá, không lấy lại được')) { S = defaults(); seen.clear(); repriceAll(); save(); renderNha(); toast('Đã xoá dữ liệu. App trở về như mới cài.'); }
       break;
   }
 });
 document.addEventListener('change', e => {
+  const pn = e.target.dataset && e.target.dataset.pname;
+  if (pn && PRICES[pn]) {
+    let v = +String(e.target.value).replace(/[.,\s]/g, '');
+    const u = PRICES[pn][0];
+    S.prices = S.prices || {};
+    if (!(v > 0)) { delete S.prices[pn]; e.target.value = ''; toast('Dùng lại giá mặc định cho ' + pn.toLowerCase() + '.'); }
+    else {
+      if ((u === 'kg' && v < 1000) || v < 100) v *= 1000;   // gõ 155 cho thịt hay 15 cho rau là nghìn đồng
+      S.prices[pn] = v; e.target.value = v;
+      toast('Đã lưu giá ' + pn.toLowerCase() + ': ' + num(v) + 'đ/' + u + '.');
+    }
+    repriceAll(); save();
+    return;
+  }
   if (e.target.id === 'm-type') { $('#m-cbox').hidden = e.target.value !== 'khac'; if (e.target.value === 'khac') $('#m-cn').focus(); }
   if (e.target.id === 'm-sp') { $('#m-spbox').hidden = !e.target.checked; if (e.target.checked) $('#m-tr').checked = true; }
 });
@@ -2063,7 +2155,7 @@ document.addEventListener('submit', e => {
     try { obj = JSON.parse(raw.replace(/^MAMCOMNHA1:/, '')); } catch (err) {}
     if (!obj || typeof obj !== 'object' || (!Array.isArray(obj.members) && obj.people == null)) { toast('Bản sao lưu không đúng. Hãy chép lại từ máy cũ, dán nguyên đoạn.'); return; }
     if (!arm(btn, 'restore', 'Bấm lần nữa để thay toàn bộ dữ liệu hiện tại')) return;
-    S = Object.assign(defaults(), migrate(obj)); seen.clear(); save(); renderNha();
+    S = Object.assign(defaults(), migrate(obj)); seen.clear(); repriceAll(); save(); renderNha();
     toast('Đã khôi phục ' + S.members.length + ' thành viên và toàn bộ nhật ký.');
     return;
   }
